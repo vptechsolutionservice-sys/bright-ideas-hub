@@ -16,13 +16,13 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 async function fetchRole(userId: string): Promise<AppRole | null> {
-  const { data, error } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (error || !data) return null;
-  return data.role as AppRole;
+  // Use SECURITY DEFINER RPC to bypass RLS reliably
+  const { data, error } = await supabase.rpc("get_user_role", { _user_id: userId });
+  if (error) {
+    console.error("[Auth] get_user_role failed:", error.message);
+    return null;
+  }
+  return (data as AppRole | null) ?? null;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
