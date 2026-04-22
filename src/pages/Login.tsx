@@ -44,12 +44,13 @@ const Login = () => {
       return;
     }
     if (data.user) {
-      const { data: r } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
-      navigate(roleHomePath((r?.role as any) ?? null), { replace: true });
+      const { data: r } = await supabase.rpc("get_user_role", { _user_id: data.user.id });
+      if (!r) {
+        toast.error("No role assigned to this account. Contact admin.");
+        await supabase.auth.signOut();
+        return;
+      }
+      navigate(roleHomePath(r as any), { replace: true });
     }
   };
 
